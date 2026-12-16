@@ -1,10 +1,12 @@
 "use client";
 
-import { Mic, Camera, Search, Grip, Share2, X, Clock } from "lucide-react";
+import { Mic, Camera, Search, Grip, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { useSearchStore } from '@/store';
+import { HistorySuggestions } from '@/components/search/HistorySuggestions';
+import { mergeSuggestions } from '@/lib/searchSuggestions';
 import { useTranslation } from 'react-i18next';
 
 export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuery: string, isScrolled?: boolean }) => {
@@ -14,14 +16,18 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
   const [inputValue, setInputValue] = useState(initialQuery);
   const [isFocused, setIsFocused] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const isComposing = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { history, addHistory, removeHistory } = useSearchStore();
+  const { history, indexed, addHistory, removeHistory } = useSearchStore();
 
   useEffect(() => {
+    // Local persisted history is rendered only after hydration to avoid a server/client mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsFocused(false);
+        setIsFocused(false); setActiveIndex(-1);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -32,13 +38,21 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
     if (term.trim()) {
       addHistory(term);
       setInputValue(term);
-      setIsFocused(false);
+      setIsFocused(false); setActiveIndex(-1);
       const targetPath = pathname === '/ai' ? '/ai' : '/search';
-      router.push(`${targetPath}?q=${encodeURIComponent(term)}`);
+      const params = new URLSearchParams({ q: term.trim() });
+      if (targetPath === '/search') {
+        const filters = new URLSearchParams(window.location.search);
+        for (const key of ['site', 'period']) {
+          const value = filters.get(key);
+          if (value) params.set(key, value);
+        }
+      }
+      router.push(`${targetPath}?${params}`);
     }
   };
 
-  const filteredHistory = history.filter(h => h.toLowerCase().includes(inputValue.toLowerCase()));
+  const suggestions = mergeSuggestions(history, indexed, inputValue);
 
   return (
     <div className={`flex flex-col sm:flex-row sm:items-center px-4 sm:px-8 bg-white dark:bg-[#202124] relative z-20 gap-4 sm:gap-0 transition-all duration-200 ${isScrolled ? 'py-2 sm:py-3' : 'py-3 sm:py-6'}`}>
@@ -84,13 +98,21 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
             )}
             <input
               type="text"
+              aria-label={t('search.placeholder')}
               value={inputValue}
               onChange={(e) => {
                 setInputValue(e.target.value);
+                setActiveIndex(-1);
                 setIsFocused(true);
               }}
+              onCompositionStart={() => { isComposing.current = true; }}
+              onCompositionEnd={() => { isComposing.current = false; }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSearch(inputValue);
+                if (isComposing.current || e.nativeEvent.isComposing) return;
+                if (e.key === 'ArrowDown' && suggestions.length) { e.preventDefault(); setActiveIndex(index => (index + 1) % suggestions.length); }
+                else if (e.key === 'ArrowUp' && suggestions.length) { e.preventDefault(); setActiveIndex(index => index <= 0 ? suggestions.length - 1 : index - 1); }
+                else if (e.key === 'Escape') { setIsFocused(false); setActiveIndex(-1); }
+                else if (e.key === 'Enter') handleSearch(isFocused ? (suggestions[activeIndex] ?? inputValue) : inputValue);
               }}
               onFocus={() => setIsFocused(true)}
               className="flex-1 outline-none text-base text-black dark:text-white bg-transparent min-w-0"
@@ -103,6 +125,7 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
                     className="w-5 h-5 text-[#5f6368] dark:text-[#9aa0a6] cursor-pointer hover:text-[#202124] dark:hover:text-white" 
                     onClick={() => {
                       setInputValue("");
+                      setActiveIndex(-1);
                       setIsFocused(true);
                     }}
                   />
@@ -122,30 +145,8 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
           {isFocused && mounted && (
             <div className="w-full pb-4">
               <div className="border-t border-gray-100 dark:border-[#5f6368] mx-4 mb-2"></div>
-              <ul className="max-h-[250px] sm:max-h-[360px] overflow-y-auto custom-scrollbar">
-                {filteredHistory.map((item, idx) => (
-                  <li 
-                    key={idx} 
-                    className="flex items-center px-4 py-2.5 sm:py-2 hover:bg-gray-100 dark:hover:bg-[#3c4043] cursor-pointer text-sm sm:text-base text-black dark:text-white group"
-                    onClick={() => handleSearch(item)}
-                  >
-                    <Clock className="w-4 h-4 text-gray-400 mr-3 shrink-0" />
-                    <span className="flex-1 truncate">{item}</span>
-                    <span 
-                      className="text-xs text-blue-500 hover:underline ml-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeHistory(item);
-                      }}
-                    >
-                      {t('search.delete')}
-                    </span>
-                  </li>
-                ))}
-                {filteredHistory.length === 0 && (
-                  <li className="px-4 py-2 text-gray-500 text-sm text-center">{t('search.no_history')}</li>
-                )}
-              </ul>
+              <HistorySuggestions history={history} suggestions={suggestions} activeIndex={activeIndex}
+                onSelect={handleSearch} onRemove={term => { setActiveIndex(-1); removeHistory(term); }} deleteLabel={t('search.delete')} emptyLabel={inputValue.trim() ? '暂无匹配建议' : t('search.no_history')} />
               <div className="flex justify-end px-4 mt-2">
                 <span className="text-[11px] text-[#70757a] hover:underline cursor-pointer italic">{t('search.report_inappropriate')}</span>
               </div>

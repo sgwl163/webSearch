@@ -1,5 +1,6 @@
 "use client";
 
+import { saveLanguage } from "@/components/i18n-provider";
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -262,17 +263,10 @@ const HeroStats = () => {
 /* ------------------------------------------------------------------ */
 
 /** 从 cookie 读取当前语言；SSR 无 document 时返回空串，避免水合不一致。 */
-const readLanguageCookie = (): string => {
-  if (typeof document === "undefined") return "";
-  const matched = document.cookie.match(/(?:^|;\s*)i18next=([^;]+)/);
-  return matched ? decodeURIComponent(matched[1]) : "";
-};
-
 const LanguageSwitch = () => {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  // 惰性初始化：语言是服务端/客户端都可读的外部值，无需 effect 同步
-  const [activeLng, setActiveLng] = useState(readLanguageCookie);
+  const activeLng = i18n.language;
 
   const languages = [
     { code: "zh-CN", label: "中文(简体)" },
@@ -281,9 +275,7 @@ const LanguageSwitch = () => {
   ];
 
   const handleLanguageChange = (code: string) => {
-    // i18next 已配置 caches: ["cookie"]，会自行写入 i18next cookie
-    i18n.changeLanguage(code);
-    setActiveLng(code);
+    saveLanguage(code);
     router.refresh();
   };
 

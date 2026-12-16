@@ -1,27 +1,49 @@
-import { Metadata } from 'next';
-import ClientPage from '@/components/search/results';
-import { site } from "@/config/Site";
+import type { Metadata } from 'next';
+import { maxSearchPage, searchPeriods, searchWeb, type SearchPeriod, type SearchRequest } from '@/api/webSearch';
+import SearchResultsPage from '@/components/search/results';
+import { site } from '@/config/Site';
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}): Promise<Metadata> {
-  const query = (await searchParams).q || '';
+type SearchPageProps = Pick<PageProps<'/search'>, 'searchParams'>;
+
+function first(value: string | string[] | undefined) {
+  return ((Array.isArray(value) ? value[0] : value) ?? '').trim();
+}
+
+export async function generateMetadata({ searchParams }: SearchPageProps): Promise<Metadata> {
+  const query = first((await searchParams).q);
   return {
-    title: query ? `${query}` : `Search`,
+    title: query || 'Search',
     description: query
       ? `Search results for "${query}" on ${site.siteName}.`
       : `Search for content on ${site.siteName}.`,
   };
 }
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}) {
-  const query = (await searchParams).q || '';
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = await searchParams;
+  const query = first(params.q);
+  const page = Number(first(params.page));
+  const period = first(params.period);
+  const request: SearchRequest = {
+    query,
+    page: Number.isInteger(page) && page > 0 && page <= maxSearchPage ? page : 1,
+    pageSize: 10,
+    site: first(params.site).toLowerCase() || undefined,
+    period: Object.hasOwn(searchPeriods, period) ? period as SearchPeriod : undefined,
+  };
 
-  return <ClientPage query={query as string} />;
+  if (!query) return <SearchResultsPage request={request} />;
+  if (Array.from(query).length > 200) {
+    return <SearchResultsPage request={request} error="搜索词不能超过 200 个字符。" />;
+  }
+  if (request.site && (request.site.length > 253 || !/^[a-z0-9.-]+$/.test(request.site))) {
+    return <SearchResultsPage request={request} error="请输入站点域名，例如 example.com，不含协议或路径。" />;
+  }
+
+  const { code, data, message } = await searchWeb(request);
+  if (code !== 0 || !Array.isArray(data?.results)) {
+    const error = message === '搜索索引暂不可用' ? message : '搜索服务暂不可用，请稍后重试。';
+    return <SearchResultsPage request={request} error={error} />;
+  }
+  return <SearchResultsPage request={request} data={data} />;
 }

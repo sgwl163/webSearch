@@ -1,5 +1,3 @@
-"use client";
-
 import { Share2, Globe, MessageCircle, PlaySquare, Code2, ChevronDown } from "lucide-react";
 
 export const KnowledgePanel = ({ query }: { query: string }) => {

@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 
 interface SearchState {
   history: string[];
+  indexed: string[];
+  setIndexed: (terms: string[]) => void;
   addHistory: (term: string) => void;
   removeHistory: (term: string) => void;
   clearHistory: () => void;
@@ -11,18 +13,9 @@ interface SearchState {
 export const useSearchStore = create<SearchState>()(
   persist(
     (set) => ({
-      history: [
-        '必应搜索', 
-        '测试', 
-        'telegram', 
-        'ee', 
-        'telegram 中文 语言 包', 
-        'trae', 
-        'telegram中文', 
-        'mp3剪辑合并大师', 
-        '灵兔云', 
-        '码发布'
-      ],
+      history: [],
+      indexed: [],
+      setIndexed: (indexed) => set({ indexed }),
       addHistory: (term) => set((state) => {
         if (!term.trim()) return state;
         return {
@@ -32,10 +25,12 @@ export const useSearchStore = create<SearchState>()(
       removeHistory: (term) => set((state) => ({
         history: state.history.filter(h => h !== term)
       })),
-      clearHistory: () => set({ history: [] })
+      clearHistory: () => set({ history: [], indexed: [] })
     }),
     {
       name: 'google-search-history',
+      // Suggestions from the last results page should not become persistent search history.
+      partialize: ({ history }) => ({ history }),
     }
   )
 );
