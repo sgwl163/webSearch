@@ -1,4 +1,5 @@
 import { Grip } from 'lucide-react';
+import { AccountLink } from '@/components/account/AccountLink';
 import Link from 'next/link';
 import { getLocale } from '@/app/i18n';
 import { SearchArea, SettingsMenu, LanguageSwitch } from './interactions';
@@ -17,14 +18,7 @@ async function Header() {
       >
         <Grip className="w-5 h-5 text-gray-600 dark:text-gray-300" />
       </button>
-      <Link href="/user">
-        <button
-          aria-label={header.account}
-          className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold hover:ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-[#202124] transition-all shrink-0"
-        >
-          A
-        </button>
-      </Link>
+      <AccountLink />
     </header>
   );
 };
@@ -51,12 +45,12 @@ async function Footer() {
       <div className="flex flex-col md:flex-row justify-between px-4 sm:px-8 py-3 space-y-3 md:space-y-0">
         <div className="flex flex-wrap justify-center md:justify-start gap-x-4 sm:gap-x-6 gap-y-2">
           <Link href="#" className="hover:underline">{footer.about}</Link>
-          <Link href="#" className="hover:underline">{footer.ads}</Link>
-          <Link href="#" className="hover:underline">{footer.business}</Link>
+          <Link href="/ads" className="hover:underline">{footer.ads}</Link>
+          <Link href="/ads#apply" className="hover:underline">{footer.business}</Link>
           <Link href="#" className="hover:underline">{footer.how_it_works}</Link>
         </div>
         <div className="flex flex-wrap justify-center md:justify-end gap-x-4 sm:gap-x-6 gap-y-2">
-          <Link href="#" className="hover:underline">{footer.privacy}</Link>
+          <Link href="/privacy" className="hover:underline">{footer.privacy}</Link>
           <Link href="#" className="hover:underline">{footer.terms}</Link>
 
           <SettingsMenu />

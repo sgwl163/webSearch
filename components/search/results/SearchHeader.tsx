@@ -1,6 +1,7 @@
 "use client";
 
 import { Mic, Camera, Search, Grip, Share2, X } from "lucide-react";
+import { AccountLink } from '@/components/account/AccountLink';
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -66,11 +67,7 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
           <span className="text-xl leading-[0.8] font-medium text-[#34a853]">l</span>
           <span className="text-xl leading-[0.8] font-medium text-[#ea4335] mr-1">e</span>
         </Link>
-        <Link href="/user">
-          <button className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold hover:ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-[#202124] transition-all shrink-0">
-            A
-          </button>
-        </Link>
+        <AccountLink />
       </div>
 
       {/* 桌面端 Logo */}
@@ -163,11 +160,7 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
         <button className="hidden sm:block p-2 hover:bg-gray-100 dark:hover:bg-[#303134] rounded-full transition-colors">
           <Grip className="w-5 h-5 text-gray-600 dark:text-gray-300" />
         </button>
-        <Link href="/user">
-          <button className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-semibold hover:ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-[#202124] transition-all shrink-0">
-            A
-          </button>
-        </Link>
+        <AccountLink />
       </div>
     </div>
   );

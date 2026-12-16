@@ -1,3 +1,4 @@
+import type { SponsoredAd } from './ads';
 import { Http } from '@/utils/request';
 
 export const maxSearchPage = 100;
@@ -41,6 +42,7 @@ export interface SearchResponse {
   highlightTerms?: string[];
   relatedSearches?: string[];
   recommendations?: SearchResult[];
+  sponsored?: SponsoredAd[];
 }
 
 export function searchWeb(params: SearchRequest) {

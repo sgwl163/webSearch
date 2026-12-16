@@ -1,3 +1,5 @@
+import type { SponsoredAd } from '@/api/webSearch/ads';
+import { SponsoredCard } from '@/components/ads/SponsoredCard';
 import Link from 'next/link';
 import { maxSearchPage, type SearchRequest, type SearchResponse, type SearchResult } from '@/api/webSearch';
 import { ResultLink } from './ResultLink';
@@ -14,6 +16,8 @@ export interface SearchContentProps {
   request: SearchRequest;
   data?: SearchResponse;
   error?: string;
+  summary?: string;
+  sponsored?: SponsoredAd;
 }
 
 function resultURL(value: string) {
@@ -72,14 +76,16 @@ function ResultItem({ result, searchId, position, featured, highlightTerms }: Re
   );
 }
 
-export function Recommendations({ items, searchId }: { items: SearchResult[]; searchId?: string }) {
+export function Recommendations({ items, searchId, sponsored }: { items: SearchResult[]; searchId?: string; sponsored?: SponsoredAd }) {
   const links = items.flatMap((item, index) => {
     const url = resultURL(item.url);
     return url ? [{ item, url, position: index + 1 }] : [];
   });
-  if (!links.length) return null;
+  if (!links.length && !sponsored) return null;
   return (
-    <aside aria-label="相关推荐" className="w-full max-w-[850px] px-4 pb-8 sm:pl-[172px] sm:pr-8 lg:mt-16 lg:w-80 lg:pl-4 xl:w-96">
+    <div className={`${links.length ? '' : 'hidden lg:block'} w-full max-w-[850px] px-4 pb-8 sm:pl-[172px] sm:pr-8 lg:mt-16 lg:w-80 lg:pl-4 xl:w-96`}>
+      {sponsored && <div className="hidden lg:block"><SponsoredCard ad={sponsored} key={sponsored.token ?? sponsored.url} /></div>}
+      {links.length > 0 && <aside aria-label="相关推荐">
       <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] px-5 pt-4">
         <h2 className="text-xl text-[#202124] dark:text-[#e8eaed]">相关推荐</h2>
         <ul className="divide-y divide-gray-200 dark:divide-[#3c4043]">
@@ -100,7 +106,8 @@ export function Recommendations({ items, searchId }: { items: SearchResult[]; se
           ))}
         </ul>
       </div>
-    </aside>
+      </aside>}
+    </div>
   );
 }
 
@@ -112,7 +119,7 @@ function pageLink({ query, site, period }: SearchRequest, page: number) {
   return `/search?${params}`;
 }
 
-export function SearchContent({ request, data, error }: SearchContentProps) {
+export function SearchContent({ request, data, error, summary, sponsored }: SearchContentProps) {
   const { query, page } = request;
   const totalPages = data ? Math.min(maxSearchPage, Math.ceil(data.total / data.pageSize)) : 0;
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
@@ -122,11 +129,10 @@ export function SearchContent({ request, data, error }: SearchContentProps) {
     <div className="flex-1 min-w-0 w-full px-4 sm:pl-[172px] sm:pr-8 py-4 sm:py-6 max-w-[850px]">
       {!query && <p>请输入搜索内容。</p>}
       {error && <p role="alert">{error}</p>}
+      {summary && <p className="mb-4 text-sm text-[#70757a] sm:mb-6 dark:text-[#9aa0a6]">{summary}</p>}
+      {sponsored && <SponsoredCard ad={sponsored} key={sponsored.token ?? sponsored.url} />}
       {data && (
         <>
-          <p className="text-[#70757a] dark:text-[#9aa0a6] text-sm mb-4 sm:mb-6">
-            找到 {data.total.toLocaleString('zh-CN')} 条结果（用时 {(data.responseTime / 1000).toFixed(3)} 秒）
-          </p>
           {data.results.length === 0 && (
             <p className="break-words">
               {page > 1 ? '这一页没有搜索结果。' : `没有找到与“${query}”相关的网页，请尝试其他关键词或放宽筛选条件。`}
