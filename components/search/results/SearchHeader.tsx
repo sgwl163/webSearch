@@ -9,6 +9,7 @@ import { useState, useRef, useEffect } from "react";
 import { useSearchStore } from '@/store';
 import { HistorySuggestions } from '@/components/search/HistorySuggestions';
 import { mergeSuggestions } from '@/lib/searchSuggestions';
+import { getSearchMode, searchHref } from '@/lib/searchUrl';
 import { useTranslation } from 'react-i18next';
 
 export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuery: string, isScrolled?: boolean }) => {
@@ -42,15 +43,17 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
       setInputValue(term);
       setIsFocused(false); setActiveIndex(-1);
       const targetPath = pathname === '/ai' ? '/ai' : '/search';
-      const params = new URLSearchParams({ q: term.trim() });
-      if (targetPath === '/search') {
-        const filters = new URLSearchParams(window.location.search);
-        for (const key of ['site', 'period']) {
-          const value = filters.get(key);
-          if (value) params.set(key, value);
-        }
+      const query = term.trim();
+      if (targetPath === '/ai') {
+        router.push(searchHref({ query }, 'web', '/ai'));
+        return;
       }
-      router.push(`${targetPath}?${params}`);
+      const filters = new URLSearchParams(window.location.search);
+      router.push(searchHref({
+        query,
+        site: filters.get('site') ?? undefined,
+        period: filters.get('period') ?? undefined,
+      }, getSearchMode(filters.get('type'))));
     }
   };
 
@@ -76,7 +79,7 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
         <div 
           className={`absolute top-0 flex flex-col bg-white dark:bg-[#303134] transition-shadow ${
             isFocused
-              ? 'left-0 sm:-left-6 w-full sm:w-[calc(100%+24px)] rounded-2xl sm:rounded-3xl shadow-[0_4px_12px_rgba(0,0,0,0.1)] sm:shadow-[0_2px_5px_1px_rgba(64,60,67,0.16)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.5)] sm:dark:shadow-[0_2px_5px_1px_rgba(0,0,0,0.5)] border border-transparent z-50'
+              ? 'left-0 sm:-left-6 w-full sm:w-[calc(100%+24px)] rounded-2xl sm:rounded-3xl border border-[#dadce0] shadow-[0_2px_5px_1px_rgba(64,60,67,0.16)] dark:border-[#5f6368] dark:shadow-[0_2px_5px_1px_rgba(0,0,0,0.5)] z-50'
               : 'left-0 w-full rounded-full border border-gray-200 dark:border-[#5f6368] sm:border-transparent sm:dark:border-transparent hover:border-transparent dark:hover:border-transparent sm:shadow-[0_2px_5px_1px_rgba(64,60,67,0.16)] sm:dark:shadow-[0_2px_5px_1px_rgba(0,0,0,0.5)] hover:shadow-[0_2px_8px_1px_rgba(64,60,67,0.24)] dark:hover:shadow-[0_2px_8px_1px_rgba(0,0,0,0.6)] z-10'
           }`}
         >
@@ -133,8 +136,8 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
           {isFocused && mounted && (
             <div className="w-full pb-4">
               <div className="border-t border-gray-100 dark:border-[#5f6368] mx-4 mb-2"></div>
-              <HistorySuggestions history={history} suggestions={suggestions} activeIndex={activeIndex}
-                onSelect={handleSearch} onRemove={term => { setActiveIndex(-1); removeHistory(term); }} deleteLabel={t('search.delete')} emptyLabel={inputValue.trim() ? '暂无匹配建议' : t('search.no_history')} />
+              <HistorySuggestions id="results-search-suggestions" label={t('search.suggestions')} history={history} suggestions={suggestions} activeIndex={activeIndex}
+                onSelect={handleSearch} onRemove={term => { setActiveIndex(-1); removeHistory(term); }} deleteLabel={t('search.delete')} emptyLabel={inputValue.trim() ? t('search.no_suggestions') : t('search.no_history')} />
               <div className="flex justify-end px-4 mt-2">
                 <span className="text-[11px] text-[#70757a] hover:underline cursor-pointer italic">{t('search.report_inappropriate')}</span>
               </div>

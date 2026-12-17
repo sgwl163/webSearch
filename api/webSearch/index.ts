@@ -30,6 +30,30 @@ export interface SearchRequest {
   pageSize: number;
   site?: string;
   period?: SearchPeriod;
+  device?: 'mobile' | 'desktop';
+}
+
+export interface ImageSearchResult {
+  id: string;
+  imageUrl: string;
+  description: string;
+  altText?: string;
+  width?: number;
+  height?: number;
+  sourceTitle: string;
+  sourceUrl: string;
+  siteName: string;
+}
+
+export interface ImageSearchResponse {
+  query: string;
+  results: ImageSearchResult[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+  responseTime: number;
+  highlightTerms?: string[];
 }
 
 export interface SearchSiteLink {
@@ -46,6 +70,7 @@ export interface SearchResult {
   siteName: string;
   siteLogoUrl?: string;
   siteLinks?: SearchSiteLink[];
+  official?: boolean;
   snippet: string;
   publishedAt?: string;
   imageUrl?: string | null;
@@ -74,6 +99,13 @@ export interface SearchResponse {
   recommendations?: SearchResult[];
   sponsored?: SponsoredAd[];
   extensions?: SearchExtension[];
+}
+
+export function searchImages(params: SearchRequest) {
+  return Http.request<ImageSearchResponse>(
+    { method: 'POST', url: '/api/webSearch/images', params, cache: 'no-store' },
+    { auth: false },
+  );
 }
 
 export function searchWeb(params: SearchRequest, userAgent?: string | null) {

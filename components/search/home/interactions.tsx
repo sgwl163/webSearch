@@ -1,9 +1,11 @@
 "use client";
 
 import { saveLanguage } from "@/components/i18n-provider";
-import { Mic, Camera, Plus, Sparkles } from "lucide-react";
+import { findLuckyResult } from "./actions";
+import { Camera, Mic, Search, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useTheme } from "next-themes";
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,53 +25,136 @@ export const SearchArea = () => {
   const [isFocused, setIsFocused] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [isLuckyLoading, setIsLuckyLoading] = useState(false);
   const isComposing = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { history, indexed, addHistory, removeHistory } = useSearchStore();
 
   const router = useRouter();
+  const listboxId = 'home-search-suggestions';
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsFocused(false); setActiveIndex(-1);
+    const handlePointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsFocused(false);
+        setActiveIndex(-1);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, []);
 
+  const closeSuggestions = () => {
+    setIsFocused(false);
+    setActiveIndex(-1);
+  };
+
   const handleSearch = (term: string) => {
-    if (term.trim()) {
-      addHistory(term);
-      setInputValue(term);
-      setIsFocused(false); setActiveIndex(-1);
-      router.push(`/search?q=${encodeURIComponent(term)}`);
+    const query = term.trim();
+    if (!query) return;
+
+    addHistory(query);
+    setInputValue(query);
+    closeSuggestions();
+    router.push(`/search?${new URLSearchParams({ q: query })}`);
+  };
+
+  const handleLuckySearch = async () => {
+    const query = inputValue.trim();
+    if (!query || isLuckyLoading) return;
+
+    addHistory(query);
+    setIsLuckyLoading(true);
+    closeSuggestions();
+    try {
+      const resultUrl = await findLuckyResult(query);
+      if (resultUrl) {
+        window.location.assign(resultUrl);
+        return;
+      }
+    } catch {
+      // Fall back to the regular results page when the lucky lookup fails.
+    }
+    router.push(`/search?${new URLSearchParams({ q: query })}`);
+    setIsLuckyLoading(false);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    handleSearch(inputValue);
+  };
+
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (isComposing.current || event.nativeEvent.isComposing) return;
+
+    if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      if (activeIndex >= 0 && suggestions[activeIndex]) {
+        event.preventDefault();
+        handleSearch(suggestions[activeIndex]);
+        return;
+      }
+
+      if (inputValue.trim()) {
+        event.preventDefault();
+        handleSearch(inputValue);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowDown' && suggestions.length) {
+      event.preventDefault();
+      setActiveIndex(index => (index + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp' && suggestions.length) {
+      event.preventDefault();
+      setActiveIndex(index => index <= 0 ? suggestions.length - 1 : index - 1);
+    } else if (event.key === 'Escape' && isFocused) {
+      event.preventDefault();
+      closeSuggestions();
     }
   };
 
   const suggestions = mergeSuggestions(history, indexed, inputValue);
+  const hasSuggestions = isFocused && suggestions.length > 0;
 
   return (
-    <div suppressHydrationWarning className="w-full max-w-[720px] relative z-20 flex flex-col items-center" ref={containerRef}>
+    <div
+      suppressHydrationWarning
+      className="relative z-20 flex w-full max-w-[720px] flex-col items-center"
+      ref={containerRef}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setIsFocused(false);
+          setActiveIndex(-1);
+        }
+      }}
+    >
       {/* 搜索框与下拉列表的组合容器 */}
-      <div
+      <form
+        role="search"
+        aria-label={t('nav.search')}
+        action="/search"
+        method="get"
+        onSubmit={handleSubmit}
         className={`w-full flex flex-col bg-white dark:bg-[#202124] ${
           isFocused
             ? 'absolute top-0 left-0 rounded-[24px] shadow-[0_2px_5px_1px_rgba(64,60,67,0.16)] dark:shadow-[0_2px_5px_1px_rgba(0,0,0,0.5)] dark:bg-[#303134] border border-transparent z-30'
             : 'relative border border-[#dfe1e5] dark:border-[#5f6368] rounded-[24px] hover:shadow-[0_1px_6px_rgba(32,33,36,0.28)] dark:hover:shadow-[0_1px_6px_rgba(0,0,0,0.5)] hover:border-transparent transition-shadow'
         }`}
       >
-        <div
-          className="flex items-center px-3 sm:px-4 py-2.5 sm:py-3 w-full cursor-text"
-          onClick={() => setIsFocused(true)}
-        >
-          <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 dark:text-gray-400 mr-2 sm:mr-3 shrink-0" />
+        <div className="flex items-center px-3 sm:px-4 py-2.5 sm:py-3 w-full">
+          <Search aria-hidden="true" className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 dark:text-gray-400 mr-2 sm:mr-3 shrink-0" />
           <input
-            type="text"
+            type="search"
+            name="q"
+            autoComplete="off"
+            role="combobox"
             aria-label={t('search.placeholder')}
-            className="flex-1 outline-none text-base text-black dark:text-white bg-transparent min-w-0"
+            aria-autocomplete="list"
+            aria-expanded={hasSuggestions}
+            aria-controls={hasSuggestions ? listboxId : undefined}
+            aria-activedescendant={hasSuggestions && activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined}
+            className="flex-1 outline-none text-base text-black dark:text-white bg-transparent min-w-0 [&::-webkit-search-cancel-button]:hidden"
             value={inputValue}
             onChange={(e) => {
               setInputValue(e.target.value);
@@ -78,57 +163,85 @@ export const SearchArea = () => {
             }}
             onCompositionStart={() => { isComposing.current = true; }}
             onCompositionEnd={() => { isComposing.current = false; }}
-            onKeyDown={(e) => {
-              if (isComposing.current || e.nativeEvent.isComposing) return;
-              if (e.key === 'ArrowDown' && suggestions.length) { e.preventDefault(); setActiveIndex(index => (index + 1) % suggestions.length); }
-              else if (e.key === 'ArrowUp' && suggestions.length) { e.preventDefault(); setActiveIndex(index => index <= 0 ? suggestions.length - 1 : index - 1); }
-              else if (e.key === 'Escape') { setIsFocused(false); setActiveIndex(-1); }
-              else if (e.key === 'Enter') handleSearch(isFocused ? (suggestions[activeIndex] ?? inputValue) : inputValue);
-            }}
+            onKeyDown={handleInputKeyDown}
             onFocus={() => setIsFocused(true)}
           />
-          <div className="flex items-center space-x-2 sm:space-x-3 ml-2 sm:ml-3 shrink-0">
-            <Mic className="w-4 h-4 sm:w-5 sm:h-5 text-[#4285f4] cursor-pointer hover:scale-110 transition-transform" aria-label={t('search.voice')} />
-            <Camera className="w-4 h-4 sm:w-5 sm:h-5 text-gray-500 dark:text-gray-400 cursor-pointer hover:scale-110 transition-transform hidden sm:block" aria-label={t('search.image')} />
-            <button className="flex items-center space-x-1 px-2 sm:px-3 py-1 sm:py-1.5 bg-[#f0f4f9] dark:bg-[#3c4043] text-[#1f1f1f] dark:text-[#e8eaed] rounded-full text-[10px] sm:text-xs font-medium hover:bg-gray-200 dark:hover:bg-[#4a4d51] transition-colors">
-              <Sparkles className="w-3 h-3 text-[#1f1f1f] dark:text-[#e8eaed]" />
+          <div className="ml-2 flex shrink-0 items-center gap-2 sm:ml-3 sm:gap-3">
+            <span role="img" aria-label={t('search.voice')} title={t('search.voice')} className="rounded-full p-1 text-[#4285f4]">
+              <Mic aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <span role="img" aria-label={t('search.image')} title={t('search.image')} className="inline-flex rounded-full p-1 text-[#5f6368] dark:text-[#bdc1c6]">
+              <Camera aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <Link
+              href="/ai"
+              aria-label={t('search.ai_mode')}
+              className="inline-flex items-center gap-1 rounded-full bg-[#f0f4f9] px-2 py-1.5 text-xs font-medium text-[#1f1f1f] transition-colors hover:bg-gray-200 dark:bg-[#3c4043] dark:text-[#e8eaed] dark:hover:bg-[#4a4d51] sm:px-3"
+            >
+              <Sparkles aria-hidden="true" className="h-3 w-3" />
               <span className="hidden sm:inline">{t('search.ai_mode')}</span>
-            </button>
+            </Link>
           </div>
         </div>
 
-        {/* 展开的下拉历史记录和按钮 */}
         {isFocused && (
           <div className="w-full pb-4">
-            <div className="border-t border-gray-100 dark:border-[#5f6368] mx-4 mb-2"></div>
-              <HistorySuggestions history={history} suggestions={suggestions} activeIndex={activeIndex}
-                onSelect={handleSearch} onRemove={term => { setActiveIndex(-1); removeHistory(term); }} deleteLabel={t('search.delete')} emptyLabel={inputValue.trim() ? '暂无匹配建议' : t('search.no_history')} />
-
-            {/* 下拉框内部的按钮 */}
-            <div className="flex justify-center space-x-2 sm:space-x-3 mt-4">
-              <button onClick={() => handleSearch(inputValue)} className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none">
+            <div className="mx-4 mb-2 border-t border-gray-100 dark:border-[#5f6368]"></div>
+            {suggestions.length > 0 && <HistorySuggestions
+              id={listboxId}
+              label={t('search.suggestions')}
+              history={history}
+              suggestions={suggestions}
+              activeIndex={activeIndex}
+              onSelect={handleSearch}
+              onRemove={term => { setActiveIndex(-1); removeHistory(term); }}
+              deleteLabel={t('search.delete')}
+              emptyLabel={t('search.no_suggestions')}
+            />}
+            {suggestions.length === 0 && <p role="status" className="px-4 py-2 text-center text-sm text-gray-500">
+              {inputValue.trim() ? t('search.no_suggestions') : t('search.no_history')}
+            </p>}
+            <div className="mt-4 flex justify-center gap-2">
+              <button
+                type="submit"
+                className="rounded border border-[#f8f9fa] bg-[#f8f9fa] px-4 py-2 text-sm text-[#3c4043] transition-all hover:border-[#dadce0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-[#303134] dark:bg-[#303134] dark:text-[#e8eaed] dark:hover:border-[#5f6368]"
+              >
                 {t('search.submit')}
               </button>
-              <button className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none">
-                {t('search.lucky')}
+              <button
+                type="button"
+                onClick={() => void handleLuckySearch()}
+                disabled={isLuckyLoading || !inputValue.trim()}
+                className="rounded border border-[#f8f9fa] bg-[#f8f9fa] px-4 py-2 text-sm text-[#3c4043] transition-all hover:border-[#dadce0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#303134] dark:bg-[#303134] dark:text-[#e8eaed] dark:hover:border-[#5f6368]"
+              >
+                {isLuckyLoading ? t('search.lucky_loading') : t('search.lucky')}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </form>
 
-      {/* 占位符：防止展开 absolute 后下方内容跳动 */}
-      {isFocused && <div className="h-[44px] sm:h-[48px] w-full shrink-0"></div>}
+      {isFocused && <div aria-hidden="true" className="h-[44px] w-full shrink-0 sm:h-[48px]"></div>}
 
-      {/* 外部常驻按钮（展开时隐藏，以避免与内部按钮重复） */}
-      <div className={`flex space-x-2 sm:space-x-3 mt-6 sm:mt-8 transition-opacity ${isFocused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-        <button onClick={() => handleSearch(inputValue)} className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none focus:ring-1 ring-blue-500">
-          {t('search.submit')}
-        </button>
-        <button className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none focus:ring-1 ring-blue-500">
-          {t('search.lucky')}
-        </button>
-      </div>
+      {!isFocused && (
+        <div className="mt-6 flex gap-2 sm:mt-8">
+          <button
+            type="button"
+            onClick={() => handleSearch(inputValue)}
+            className="rounded border border-[#f8f9fa] bg-[#f8f9fa] px-4 py-2 text-sm text-[#3c4043] transition-all hover:border-[#dadce0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-[#303134] dark:bg-[#303134] dark:text-[#e8eaed] dark:hover:border-[#5f6368]"
+          >
+            {t('search.submit')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleLuckySearch()}
+            disabled={isLuckyLoading || !inputValue.trim()}
+            className="rounded border border-[#f8f9fa] bg-[#f8f9fa] px-4 py-2 text-sm text-[#3c4043] transition-all hover:border-[#dadce0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#303134] dark:bg-[#303134] dark:text-[#e8eaed] dark:hover:border-[#5f6368]"
+          >
+            {isLuckyLoading ? t('search.lucky_loading') : t('search.lucky')}
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -165,14 +278,12 @@ export function SettingsMenu() {
         <DropdownMenuItem className="px-4 py-2.5 text-[14px] text-gray-700 dark:text-[#e8eaed] cursor-pointer hover:bg-gray-100 dark:hover:bg-[#3c4043] focus:bg-gray-100 dark:focus:bg-[#3c4043]">
           {t('settings_menu.send_feedback')}
         </DropdownMenuItem>
-
         <DropdownMenuSeparator className="my-2 bg-gray-200 dark:bg-[#3c4043]" />
-
         <DropdownMenuItem
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          className="px-4 py-2.5 text-[14px] text-gray-700 dark:text-[#e8eaed] cursor-pointer hover:bg-gray-100 dark:hover:bg-[#3c4043] focus:bg-gray-100 dark:focus:bg-[#3c4043] flex items-center"
+          className="flex items-center px-4 py-2.5 text-[14px] text-gray-700 cursor-pointer hover:bg-gray-100 focus:bg-gray-100 dark:text-[#e8eaed] dark:hover:bg-[#3c4043] dark:focus:bg-[#3c4043]"
         >
-          {t('settings_menu.dark_theme')}：{isDark ? t('settings_menu.enabled') : t('settings_menu.disabled')}
+          {t('settings_menu.dark_theme')}: {isDark ? t('settings_menu.enabled') : t('settings_menu.disabled')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

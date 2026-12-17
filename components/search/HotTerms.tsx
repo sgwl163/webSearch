@@ -24,7 +24,7 @@ export function HotTerms({ terms, request }: { terms: Promise<string[]>; request
     <section
       aria-labelledby={`${listId}-title`}
       className={request
-        ? 'mb-8 rounded-2xl border border-[#dadce0] px-5 py-4 dark:border-[#3c4043]'
+        ? 'mb-8 border-t border-[#dadce0] pt-5 dark:border-[#3c4043]'
         : 'my-6 w-full max-w-[720px] px-2'}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -39,7 +39,7 @@ export function HotTerms({ terms, request }: { terms: Promise<string[]>; request
           </button>
         )}
       </div>
-      <ol id={listId} className={`grid grid-cols-2 gap-x-4 gap-y-1 ${request ? 'lg:grid-cols-1' : ''}`}>
+      <ol id={listId} className={`grid gap-x-4 gap-y-1 ${request ? 'grid-cols-2 lg:grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {displayed.map((term, index) => {
           const params = new URLSearchParams({ q: term });
           if (request?.site) params.set('site', request.site);
@@ -47,11 +47,11 @@ export function HotTerms({ terms, request }: { terms: Promise<string[]>; request
           return (
             <li key={term} className="min-w-0">
               <Link href={`/search?${params}`} prefetch={false} onClick={() => addHistory(term)} title={term}
-                className="flex items-center gap-2 py-1.5 text-sm text-[#1a0dab] hover:underline dark:text-[#8ab4f8]">
-                <span aria-hidden className="w-4 shrink-0 text-right text-xs tabular-nums text-[#70757a] dark:text-[#9aa0a6]">
+                className="flex items-start gap-2 py-1.5 text-sm text-[#1a0dab] hover:underline dark:text-[#8ab4f8]">
+                <span aria-hidden className="w-4 shrink-0 pt-0.5 text-right text-xs tabular-nums text-[#70757a] dark:text-[#9aa0a6]">
                   {index + 1}
                 </span>
-                <span className="truncate">{term}</span>
+                <span className={`min-w-0 flex-1 ${request ? 'truncate' : 'break-words'}`}>{term}</span>
               </Link>
             </li>
           );
