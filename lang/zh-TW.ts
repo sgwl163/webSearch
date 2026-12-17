@@ -74,28 +74,31 @@ export default {
     applicationsText: "申請資料僅供合作評估與聯絡使用。結案 90 天後清除聯絡方式與自由文字。如需查詢或提前刪除，請提供收據編號聯絡本站。",
   },
   header: {
-    gmail: "Gmail",
     images: "圖片",
-    apps: "Google 應用程式",
-    account: "Google 帳戶"
+    apps: "快搜一下應用程式",
+    account: "快搜一下帳戶"
   },
   search: {
     placeholder: "搜尋",
     voice: "語音搜尋",
     image: "圖片搜尋",
     ai_mode: "AI 模式",
-    google_search: "Google 搜尋",
+    submit: "搜尋一下",
     lucky: "好手氣",
     no_history: "沒有搜尋紀錄或建議",
     delete: "刪除",
+    hot_terms: "熱門搜尋",
+    show_all_terms: "展開全部",
+    collapse_terms: "收合",
+    blocked: "此搜尋內容含有封鎖詞，請更換搜尋詞",
     report_inappropriate: "檢舉不當的聯想查詢"
   },
   footer: {
     country: "台灣",
-    about: "關於 Google",
+    about: "關於快搜一下",
     ads: "廣告",
     business: "商業",
-    how_it_works: "Google 搜尋的運作方式",
+    how_it_works: "搜尋如何運作",
     privacy: "隱私權",
     terms: "條款",
     settings: "設定"
@@ -103,7 +106,7 @@ export default {
   settings_menu: {
     search_settings: "搜尋設定",
     advanced_search: "進階搜尋",
-    your_data: "您在 Google 搜尋中的資料",
+    your_data: "您的搜尋資料",
     search_history: "搜尋紀錄",
     search_help: "搜尋說明",
     send_feedback: "傳送回饋",
@@ -112,7 +115,7 @@ export default {
     disabled: "已停用"
   },
   language_switch: {
-    offered_in: "Google 提供："
+    offered_in: "介面語言："
   },
   nav: {
     home: "首頁",
@@ -135,14 +138,14 @@ export default {
     about_desc: "快搜一下是一個快速、乾淨的搜尋引擎，讓每一次搜尋都直達結果。"
   },
   user_center: {
-    title: "Google 帳戶",
+    title: "快搜一下帳戶",
     home: "首頁",
     personal_info: "個人資訊",
     data_privacy: "資料和隱私權",
     security: "安全性",
     back_to_search: "返回搜尋",
     profile: "基本資訊",
-    profile_desc: "使用 Google 服務的其他人可能會看到部分資訊。",
+    profile_desc: "查看您的帳戶資料。",
     name: "名稱",
     email: "電子郵件",
     phone: "電話號碼",

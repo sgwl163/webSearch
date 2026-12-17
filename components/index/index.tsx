@@ -1,6 +1,7 @@
 "use client";
 
 import { saveLanguage } from "@/components/i18n-provider";
+import { BrandLogo } from "@/components/search/BrandLogo";
 import { type FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,57 +18,9 @@ import { useSearchStore } from "@/store";
  *  2. Hero 主视觉：品牌大字 Logo + slogan + 副标题 + 数据
  *  3. 搜索入口：药丸搜索框 + 搜索按钮 + AI 模式入口 + 语言切换
  *
- * 视觉严格遵循 UI-DESIGN.md：Google 搜索复刻风，
+ * 视觉遵循 UI-DESIGN.md 的简洁搜索界面风格，
  * 中性灰阶为主、蓝色作强调、成对给出浅色/深色值。
  */
-
-/* ------------------------------------------------------------------ */
-/* 品牌标识：逐字母染色，延续项目既有的文字 Logo 方案                    */
-/* ------------------------------------------------------------------ */
-
-const BrandLogo = ({ size = "lg" }: { size?: "sm" | "lg" }) => {
-  const isLarge = size === "lg";
-
-  const letters = [
-    { char: "快", color: "#4285f4" },
-    { char: "搜", color: "#ea4335" },
-    { char: "一", color: "#fbbc05" },
-    { char: "下", color: "#4285f4" },
-  ];
-
-  const first = "text-5xl sm:text-[4.5rem]";
-  const rest = "text-4xl sm:text-[3.25rem]";
-  const compactFirst = "text-[1.75rem]";
-  const compactRest = "text-[1.5rem]";
-
-  return (
-    <span
-      className={`select-none font-medium tracking-tighter items-end ${
-        isLarge ? "flex justify-center" : "flex"
-      }`}
-      aria-label={site.siteName}
-    >
-      {letters.map((letter, idx) => (
-        <span
-          key={idx}
-          aria-hidden="true"
-          style={{ color: letter.color }}
-          className={`leading-[0.8] ${
-            isLarge
-              ? idx === 0
-                ? first
-                : rest
-              : idx === 0
-                ? compactFirst
-                : compactRest
-          }`}
-        >
-          {letter.char}
-        </span>
-      ))}
-    </span>
-  );
-};
 
 /* ------------------------------------------------------------------ */
 /* 顶部导航栏                                                          */

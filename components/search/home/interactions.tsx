@@ -107,7 +107,7 @@ export const SearchArea = () => {
             {/* 下拉框内部的按钮 */}
             <div className="flex justify-center space-x-2 sm:space-x-3 mt-4">
               <button onClick={() => handleSearch(inputValue)} className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none">
-                {t('search.google_search')}
+                {t('search.submit')}
               </button>
               <button className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none">
                 {t('search.lucky')}
@@ -123,7 +123,7 @@ export const SearchArea = () => {
       {/* 外部常驻按钮（展开时隐藏，以避免与内部按钮重复） */}
       <div className={`flex space-x-2 sm:space-x-3 mt-6 sm:mt-8 transition-opacity ${isFocused ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
         <button onClick={() => handleSearch(inputValue)} className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none focus:ring-1 ring-blue-500">
-          {t('search.google_search')}
+          {t('search.submit')}
         </button>
         <button className="bg-[#f8f9fa] dark:bg-[#303134] border border-[#f8f9fa] dark:border-[#303134] hover:border-[#dadce0] dark:hover:border-[#5f6368] text-[#3c4043] dark:text-[#e8eaed] px-3 sm:px-4 py-2 rounded text-sm transition-all focus:outline-none focus:ring-1 ring-blue-500">
           {t('search.lucky')}

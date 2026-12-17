@@ -74,28 +74,31 @@ export default {
     applicationsText: "申请资料仅供合作评估与联系使用。结案 90 天后清理联系方式和自由文本。如需查询或提前删除，请提供回执编号联系本站。",
   },
   header: {
-    gmail: "Gmail",
     images: "图片",
-    apps: "Google 应用",
-    account: "Google 帐号"
+    apps: "快搜一下应用",
+    account: "快搜一下账号"
   },
   search: {
     placeholder: "搜索",
     voice: "语音搜索",
     image: "图片搜索",
     ai_mode: "AI 模式",
-    google_search: "搜索一下",
+    submit: "搜索一下",
     lucky: "手气不错",
     no_history: "无搜索历史或提示",
     delete: "删除",
+    hot_terms: "热搜榜",
+    show_all_terms: "展开全部",
+    collapse_terms: "收起",
+    blocked: "该搜索词包含屏蔽词，请更换搜索词",
     report_inappropriate: "举报不当的联想查询"
   },
   footer: {
     country: "中国",
-    about: "关于 Google",
+    about: "关于快搜一下",
     ads: "广告",
     business: "商务",
-    how_it_works: "Google 搜索的运作方式",
+    how_it_works: "搜索如何运作",
     privacy: "隐私权",
     terms: "条款",
     settings: "设置"
@@ -103,7 +106,7 @@ export default {
   settings_menu: {
     search_settings: "搜索设置",
     advanced_search: "高级搜索",
-    your_data: "您在 Google 搜索中的数据",
+    your_data: "您的搜索数据",
     search_history: "搜索记录",
     search_help: "搜索帮助",
     send_feedback: "发送反馈",
@@ -112,7 +115,7 @@ export default {
     disabled: "已停用"
   },
   language_switch: {
-    offered_in: "Google 提供："
+    offered_in: "界面语言："
   },
   nav: {
     home: "首页",
@@ -135,14 +138,14 @@ export default {
     about_desc: "快搜一下是一个快速、干净的搜索引擎，让每一次搜索都直达结果。"
   },
   user_center: {
-    title: "Google 帐号",
+    title: "快搜一下账号",
     home: "首页",
     personal_info: "个人信息",
     data_privacy: "数据和隐私",
     security: "安全性",
     back_to_search: "返回搜索",
     profile: "基本信息",
-    profile_desc: "部分信息可能会对使用 Google 服务的其他人显示。",
+    profile_desc: "查看您的账号资料。",
     name: "名称",
     email: "电子邮件",
     phone: "电话号码",

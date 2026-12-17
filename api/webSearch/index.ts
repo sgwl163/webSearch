@@ -2,6 +2,18 @@ import type { SponsoredAd } from './ads';
 import { Http } from '@/utils/request';
 
 export const maxSearchPage = 100;
+
+export async function getHotTerms(): Promise<string[]> {
+  const { code, data } = await Http.request<{ hotTerms: string[] }>(
+    { method: 'GET', url: '/api/webSearch/hot-terms', cache: 'no-store', timeout: 2000 },
+    { auth: false },
+  );
+  if (code !== 0 || !Array.isArray(data?.hotTerms)) return [];
+  return data.hotTerms
+    .flatMap(term => typeof term === 'string' && term.trim() ? [term.trim()] : [])
+    .slice(0, 30);
+}
+
 export const searchPeriods = {
   hour: '过去 1 小时',
   day: '过去 24 小时',
@@ -20,14 +32,32 @@ export interface SearchRequest {
   period?: SearchPeriod;
 }
 
+export interface SearchSiteLink {
+  title: string;
+  url: string;
+  sort: number;
+  status: number;
+}
+
 export interface SearchResult {
   id: string;
   title: string;
   url: string;
   siteName: string;
+  siteLogoUrl?: string;
+  siteLinks?: SearchSiteLink[];
   snippet: string;
   publishedAt?: string;
   imageUrl?: string | null;
+}
+
+export interface SearchExtension {
+  id: string;
+  name: string;
+  audience: 'all' | 'desktop' | 'mobile';
+  position: number;
+  content: string;
+  sidebarContent: string;
 }
 
 export interface SearchResponse {
@@ -43,11 +73,15 @@ export interface SearchResponse {
   relatedSearches?: string[];
   recommendations?: SearchResult[];
   sponsored?: SponsoredAd[];
+  extensions?: SearchExtension[];
 }
 
-export function searchWeb(params: SearchRequest) {
+export function searchWeb(params: SearchRequest, userAgent?: string | null) {
   return Http.request<SearchResponse>(
-    { method: 'POST', url: '/api/webSearch/search', params, cache: 'no-store' },
+    {
+      method: 'POST', url: '/api/webSearch/search', params, cache: 'no-store',
+      headers: userAgent ? { 'User-Agent': userAgent } : undefined,
+    },
     { auth: false },
   );
 }

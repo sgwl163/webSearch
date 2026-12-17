@@ -2,13 +2,16 @@ import type { SponsoredAd } from '@/api/webSearch/ads';
 import { SponsoredCard } from '@/components/ads/SponsoredCard';
 import Link from 'next/link';
 import { maxSearchPage, type SearchRequest, type SearchResponse, type SearchResult } from '@/api/webSearch';
+import { Fragment } from 'react';
+import { Extensions } from './Extensions';
 import { ResultLink } from './ResultLink';
 import { ResultThumbnail } from './ResultThumbnail';
+import { SiteLogo } from './SiteLogo';
 import { splitHighlightedText } from '@/lib/searchSuggestions';
 
 function HighlightedText({ text, terms }: { text: string; terms: string[] }) {
   return <>{splitHighlightedText(text, terms).map((part, index) => part.highlighted
-    ? <mark key={index} className="rounded-sm bg-yellow-200/80 text-inherit dark:bg-yellow-700/60">{part.text}</mark>
+    ? <mark key={index} className="bg-transparent text-[#d93025] dark:text-[#f28b82]">{part.text}</mark>
     : <span key={index}>{part.text}</span>)}</>;
 }
 
@@ -31,23 +34,20 @@ function resultURL(value: string) {
 
 interface ResultItemProps {
   result: SearchResult;
+  url: URL;
   searchId?: string;
   position: number;
   featured: boolean;
   highlightTerms: string[];
 }
 
-function ResultItem({ result, searchId, position, featured, highlightTerms }: ResultItemProps) {
-  const url = resultURL(result.url);
-  if (!url) return null;
+function ResultItem({ result, url, searchId, position, featured, highlightTerms }: ResultItemProps) {
   const name = result.siteName || url.hostname;
 
   return (
     <article className={`break-words ${featured ? 'mb-8 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 dark:border-[#3c4043] dark:bg-[#252629] sm:p-5' : 'mb-7'}`}>
       <div className={`flex gap-3 ${featured ? 'items-start' : 'items-center'} text-sm mb-1`}>
-        <span aria-hidden className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-gray-100 dark:bg-gray-700">
-          {Array.from(name)[0]}
-        </span>
+        <SiteLogo key={result.siteLogoUrl || name} src={result.siteLogoUrl} name={name} />
         <div className="min-w-0 flex-1">
           <div className="text-[#202124] dark:text-[#dadce0] truncate">{name}</div>
           <div className="text-xs truncate">{url.href}</div>
@@ -69,6 +69,21 @@ function ResultItem({ result, searchId, position, featured, highlightTerms }: Re
             {result.publishedAt && <time dateTime={result.publishedAt}>{result.publishedAt.slice(0, 10)} · </time>}
             <HighlightedText text={result.snippet} terms={highlightTerms} />
           </p>
+          {!!result.siteLinks?.length && (
+            <nav aria-label={`${name} 站点链接`} className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {result.siteLinks.map((link, index) => (
+                <a
+                  key={`${link.url}:${link.title}:${index}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1a0dab] hover:underline dark:text-[#8ab4f8]"
+                >
+                  {link.title}
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
         {result.imageUrl && <ResultThumbnail key={result.imageUrl} src={result.imageUrl} featured={featured} />}
       </div>
@@ -83,7 +98,7 @@ export function Recommendations({ items, searchId, sponsored }: { items: SearchR
   });
   if (!links.length && !sponsored) return null;
   return (
-    <div className={`${links.length ? '' : 'hidden lg:block'} w-full max-w-[850px] px-4 pb-8 sm:pl-[172px] sm:pr-8 lg:mt-16 lg:w-80 lg:pl-4 xl:w-96`}>
+    <div className={`${links.length ? '' : 'hidden lg:block'} pb-8`}>
       {sponsored && <div className="hidden lg:block"><SponsoredCard ad={sponsored} key={sponsored.token ?? sponsored.url} /></div>}
       {links.length > 0 && <aside aria-label="相关推荐">
       <div className="rounded-2xl border border-[#dadce0] dark:border-[#3c4043] px-5 pt-4">
@@ -121,6 +136,12 @@ function pageLink({ query, site, period }: SearchRequest, page: number) {
 
 export function SearchContent({ request, data, error, summary, sponsored }: SearchContentProps) {
   const { query, page } = request;
+  const results = data?.results.flatMap((result, index) => {
+    const url = resultURL(result.url);
+    // 保留后端返回的自然结果序号，过滤无效链接时也不改变点击归因。
+    return url ? [{ result, url, position: index + 1 }] : [];
+  }) ?? [];
+  const highlightTerms = data?.highlightTerms?.length ? data.highlightTerms : query ? [query] : [];
   const totalPages = data ? Math.min(maxSearchPage, Math.ceil(data.total / data.pageSize)) : 0;
   const start = Math.max(1, Math.min(page - 2, totalPages - 4));
   const pages = Array.from({ length: Math.min(5, totalPages) }, (_, index) => start + index);
@@ -133,20 +154,24 @@ export function SearchContent({ request, data, error, summary, sponsored }: Sear
       {sponsored && <SponsoredCard ad={sponsored} key={sponsored.token ?? sponsored.url} />}
       {data && (
         <>
-          {data.results.length === 0 && (
+          {page === 1 && <Extensions items={data.extensions} position={1} />}
+          {results.length === 0 && (
             <p className="break-words">
               {page > 1 ? '这一页没有搜索结果。' : `没有找到与“${query}”相关的网页，请尝试其他关键词或放宽筛选条件。`}
             </p>
           )}
-          {data.results.map((result, index) => (
-            <ResultItem
-              key={result.id}
-              result={result}
-              searchId={data.searchId}
-              position={index + 1}
-              featured={page === 1 && index === 0 && Boolean(result.imageUrl)}
-              highlightTerms={data.highlightTerms?.length ? data.highlightTerms : query ? [query] : []}
-            />
+          {results.map(({ result, url, position }) => (
+            <Fragment key={result.id}>
+              {page === 1 && position > 1 && <Extensions items={data.extensions} position={position} />}
+              <ResultItem
+                result={result}
+                url={url}
+                searchId={data.searchId}
+                position={position}
+                featured={page === 1 && position === 1 && Boolean(result.imageUrl)}
+                highlightTerms={highlightTerms}
+              />
+            </Fragment>
           ))}
           {!!data.relatedSearches?.length && (
             <section aria-label="相关搜索" className="mt-8 mb-6">

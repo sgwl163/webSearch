@@ -2,6 +2,7 @@
 
 import { Mic, Camera, Search, Grip, Share2, X } from "lucide-react";
 import { AccountLink } from '@/components/account/AccountLink';
+import { BrandLogo } from '@/components/search/BrandLogo';
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -59,25 +60,15 @@ export const SearchHeader = ({ initialQuery, isScrolled = false }: { initialQuer
     <div className={`flex flex-col sm:flex-row sm:items-center px-4 sm:px-8 bg-white dark:bg-[#202124] relative z-20 gap-4 sm:gap-0 transition-all duration-200 ${isScrolled ? 'py-2 sm:py-3' : 'py-3 sm:py-6'}`}>
       {/* 移动端顶部：Logo + 头像 */}
       <div className="flex items-center justify-between sm:hidden w-full">
-        <Link href="/" className="select-none tracking-tighter flex items-end">
-          <span className="text-2xl leading-[0.8] font-medium text-[#4285f4]">G</span>
-          <span className="text-xl leading-[0.8] font-medium text-[#ea4335]">o</span>
-          <span className="text-xl leading-[0.8] font-medium text-[#fbbc05]">o</span>
-          <span className="text-xl leading-[0.8] font-medium text-[#4285f4]">g</span>
-          <span className="text-xl leading-[0.8] font-medium text-[#34a853]">l</span>
-          <span className="text-xl leading-[0.8] font-medium text-[#ea4335] mr-1">e</span>
+        <Link href="/" className="shrink-0">
+          <BrandLogo size="sm" />
         </Link>
         <AccountLink />
       </div>
 
       {/* 桌面端 Logo */}
-      <Link href="/" className="hidden sm:flex mr-6 sm:mr-10 select-none tracking-tighter items-end">
-        <span className="text-[2rem] leading-[0.8] font-medium text-[#4285f4]">G</span>
-        <span className="text-[1.5rem] leading-[0.8] font-medium text-[#ea4335]">o</span>
-        <span className="text-[1.5rem] leading-[0.8] font-medium text-[#fbbc05]">o</span>
-        <span className="text-[1.5rem] leading-[0.8] font-medium text-[#4285f4]">g</span>
-        <span className="text-[1.5rem] leading-[0.8] font-medium text-[#34a853]">l</span>
-        <span className="text-[1.5rem] leading-[0.8] font-medium text-[#ea4335] mr-1">e</span>
+      <Link href="/" className="mr-10 hidden shrink-0 sm:flex">
+        <BrandLogo size="sm" />
       </Link>
 
       {/* 搜索框容器 */}

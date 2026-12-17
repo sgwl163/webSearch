@@ -74,25 +74,28 @@ export default {
     applicationsText: "We use inquiry details to assess and discuss potential cooperation. Contact information and free text are cleared 90 days after closure. To request access or earlier deletion, contact us with your receipt ID.",
   },
   header: {
-    gmail: "Gmail",
     images: "Images",
-    apps: "Google Apps",
-    account: "Google Account"
+    apps: "KuaiSou Apps",
+    account: "KuaiSou Account"
   },
   search: {
     placeholder: "Search",
     voice: "Search by voice",
     image: "Search by image",
     ai_mode: "AI Mode",
-    google_search: "Google Search",
+    submit: "Search",
     lucky: "I'm Feeling Lucky",
     no_history: "No search history or suggestions",
     delete: "Delete",
+    hot_terms: "Trending searches",
+    show_all_terms: "Show all",
+    collapse_terms: "Show less",
+    blocked: "Your search contains a blocked term. Try a different query.",
     report_inappropriate: "Report inappropriate predictions"
   },
   footer: {
     country: "United States",
-    about: "About",
+    about: "About KuaiSou",
     ads: "Advertising",
     business: "Business",
     how_it_works: "How Search works",
@@ -112,7 +115,7 @@ export default {
     disabled: "Off"
   },
   language_switch: {
-    offered_in: "Google offered in:"
+    offered_in: "Display language:"
   },
   nav: {
     home: "Home",
@@ -135,14 +138,14 @@ export default {
     about_desc: "KuaiSou is a fast, clean search engine that takes every query straight to the answer."
   },
   user_center: {
-    title: "Google Account",
+    title: "KuaiSou Account",
     home: "Home",
     personal_info: "Personal info",
     data_privacy: "Data & privacy",
     security: "Security",
     back_to_search: "Back to Search",
     profile: "Basic info",
-    profile_desc: "Some info may be visible to other people using Google services.",
+    profile_desc: "View your account details.",
     name: "Name",
     email: "Email",
     phone: "Phone",

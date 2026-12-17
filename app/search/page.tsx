@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { maxSearchPage, searchPeriods, searchWeb, type SearchPeriod, type SearchRequest } from '@/api/webSearch';
+import { getLocale } from '@/app/i18n';
 import SearchResultsPage from '@/components/search/results';
 import { site } from '@/config/Site';
 
@@ -40,8 +42,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     return <SearchResultsPage request={request} error="请输入站点域名，例如 example.com，不含协议或路径。" />;
   }
 
-  const { code, data, message } = await searchWeb(request);
+  // 仅转发 User-Agent 供后端做设备分流，不转发 Cookie 等其他请求头。
+  const userAgent = (await headers()).get('user-agent');
+  const { code, data, message } = await searchWeb(request, userAgent);
   if (code !== 0 || !Array.isArray(data?.results)) {
+    if (message === '该搜索词包含屏蔽词，请更换搜索词') {
+      const { messages } = await getLocale();
+      return <SearchResultsPage request={request} error={messages.search.blocked} />;
+    }
     const error = message === '搜索索引暂不可用' ? message : '搜索服务暂不可用，请稍后重试。';
     return <SearchResultsPage request={request} error={error} />;
   }
